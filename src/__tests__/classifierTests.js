@@ -4,6 +4,17 @@ import { Matrix } from 'ml-matrix';
 import { RandomForestClassifier as RFClassifier } from '..';
 
 describe('Random Forest Classifier', () => {
+  it('excludes rows without out-of-bag votes from the confusion matrix', () => {
+    const forest = new RFClassifier({ seed: 1, nEstimators: 1 });
+    forest.train([[1], [2]], [0, 1]);
+
+    expect(forest.predictOOB()).toStrictEqual([1, NaN]);
+    expect(forest.getConfusionMatrix()).toStrictEqual([
+      [0, 0],
+      [1, 0],
+    ]);
+  });
+
   let trainingSet = getNumbers();
   let predictions = getClasses().map((elem) =>
     getDistinctClasses().indexOf(elem),
