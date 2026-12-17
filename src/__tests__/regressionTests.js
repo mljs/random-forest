@@ -58,6 +58,32 @@ let result = regression.predict(trainingSet);
  * Name: Test Scores for General Psychology
  */
 describe('Random Forest Regression', () => {
+  it('keeps trees that sample every row without adding in-bag predictions', () => {
+    const X = [
+      [73, 80],
+      [93, 88],
+    ];
+    const y = [152, 182];
+    const forest = new RFRegression({ seed: 0, nEstimators: 20 });
+    const baseline = new RFRegression({
+      seed: 0,
+      nEstimators: 20,
+      noOOB: true,
+    });
+    forest.train(X, y);
+    baseline.train(X, y);
+
+    expect(forest.predict(X)).toStrictEqual(baseline.predict(X));
+    expect(forest.predictOOB()).toStrictEqual([182, 152]);
+  });
+
+  it('keeps a single training row even when no tree can hold it out', () => {
+    const forest = new RFRegression({ nEstimators: 1 });
+    forest.train([[73, 80]], [152]);
+    expect(forest.predict([[73, 80]])).toStrictEqual([152]);
+    expect(forest.predictOOB()).toStrictEqual([NaN]);
+  });
+
   it('Random Forest regression with scores psychology from Houghton Mifflin', () => {
     const correct = result.reduce((prev, value, index) => {
       return approx(value, predictions[index], 10) ? prev + 1 : prev;
