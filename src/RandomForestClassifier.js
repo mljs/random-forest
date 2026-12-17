@@ -74,6 +74,7 @@ export class RandomForestClassifier extends RandomForestBase {
 
     const labels = new Set();
     const matrix = this.oobResults.reduce((p, v) => {
+      if (v.all.length === 0) return p;
       labels.add(v.true);
       labels.add(v.predicted);
       const x = p[v.predicted] || {};
