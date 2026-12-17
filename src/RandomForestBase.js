@@ -173,6 +173,11 @@ export class RandomForestBase {
       this.estimators[i].train(X, y);
 
       if (!this.noOOB && this.useSampleBagging) {
+        // A bootstrap sample can include every row, leaving none to predict.
+        if (ioob.length === 0) {
+          oobResults[i] = { index: ioob, predicted: [] };
+          continue;
+        }
         let xoob = new MatrixColumnSelectionView(Xoob, this.indexes[i]);
         oobResults[i] = {
           index: ioob,
@@ -181,10 +186,8 @@ export class RandomForestBase {
       }
     }
     if (!this.noOOB && this.useSampleBagging && oobResults.length > 0) {
-      this.oobResults = Utils.collectOOB(
-        oobResults,
-        trainingValues,
-        this.selection.bind(this),
+      this.oobResults = Utils.collectOOB(oobResults, trainingValues, (votes) =>
+        votes.length === 0 ? NaN : this.selection(votes),
       );
     }
   }
@@ -293,7 +296,7 @@ export class RandomForestBase {
   }
 
   /**
-   * Returns the Out-Of-Bag predictions.
+   * Returns the Out-Of-Bag predictions, with NaN for rows never held out.
    * @return {Array} predictions
    */
   predictOOB() {
