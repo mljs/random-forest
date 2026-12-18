@@ -221,6 +221,7 @@ export class RandomForestBase {
       const s = importance[i].reduce((cum, v) => {
         return (cum += v);
       }, 0);
+      if (s === 0) return;
       importance[i] = importance[i].map((v) => {
         return v / s;
       });
@@ -228,13 +229,15 @@ export class RandomForestBase {
 
     for (let i = 0; i < trees.length; i++) {
       importance.push(new Array(this.numberFeatures).fill(0.0));
+      // A leaf can retain the gain of a candidate split that was never made.
+      if (!trees[i].root.left) continue;
       computeFeatureImportances(i, trees[i].root);
       normalizeImportances(i);
     }
 
     let avgImportance = new Array(this.numberFeatures).fill(0.0);
     for (let i = 0; i < importance.length; i++) {
-      for (let x = 0; x < this.numberFeatures; x++) {
+      for (let x = 0; x < indexes[i].length; x++) {
         avgImportance[indexes[i][x]] += importance[i][x];
       }
     }
@@ -242,6 +245,7 @@ export class RandomForestBase {
     const s = avgImportance.reduce((cum, v) => {
       return (cum += v);
     }, 0);
+    if (s === 0) return avgImportance;
     return avgImportance.map((v) => {
       return v / s;
     });
