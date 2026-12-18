@@ -68,6 +68,22 @@ describe('Random Forest Regression', () => {
     expect(score).toBeGreaterThanOrEqual(0.7);
   });
 
+  it('ignores trees trained on a constant feature when ranking features', () => {
+    const forest = new RFRegression({
+      seed: 3,
+      maxFeatures: 0.5,
+      nEstimators: 2,
+      useSampleBagging: false,
+    });
+    forest.train(
+      trainingSet.map((row) => [row[2], 1]),
+      predictions,
+    );
+
+    expect(forest.indexes).toStrictEqual([[0], [1]]);
+    expect(forest.featureImportance()).toStrictEqual([1, 0]);
+  });
+
   it('Export and import for random forest regression', () => {
     let model = JSON.parse(JSON.stringify(regression));
 
