@@ -157,6 +157,35 @@ describe('Random Forest Classifier', () => {
     expect(sum).toBeGreaterThanOrEqual(1);
   });
 
+  it('ignores trees trained on a constant feature when ranking features', () => {
+    const forest = new RFClassifier({
+      seed: 3,
+      maxFeatures: 0.5,
+      nEstimators: 2,
+      useSampleBagging: false,
+    });
+    forest.train(
+      trainingSet.map((row) => [row[2], 1]),
+      predictions,
+    );
+
+    expect(forest.indexes).toStrictEqual([[0], [1]]);
+    expect(forest.featureImportance()).toStrictEqual([1, 0]);
+  });
+
+  it('returns zero importance for every feature when no tree splits', () => {
+    const forest = new RFClassifier({
+      nEstimators: 2,
+      useSampleBagging: false,
+    });
+    forest.train(
+      trainingSet,
+      predictions.map(() => 0),
+    );
+
+    expect(forest.featureImportance()).toStrictEqual([0, 0, 0, 0]);
+  });
+
   it('Export and import for random forest classifier', () => {
     let model = JSON.parse(JSON.stringify(classifier130Max));
 
